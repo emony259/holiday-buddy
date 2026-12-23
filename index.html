@@ -1576,7 +1576,7 @@ async function init() {
     for (let attempt = 0; attempt < 2 && !useServer; attempt++) {
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
+        const timer = setTimeout(() => ctrl.abort(), attempt === 0 ? 25000 : 10000);
         const r = await fetch(apiPrefix() + '/api/ping', { signal: ctrl.signal });
         clearTimeout(timer);
         if (r.ok) { const j = await r.json(); useServer = !!j.ok; }
