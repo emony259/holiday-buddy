@@ -11,9 +11,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT || 3000);
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? path.join(require('os').tmpdir(), 'hpb-data') : path.join(__dirname, 'data'));
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, 'db.json');
-const DATABASE_URL = process.env.DATABASE_URL || '';
 
 const PRESET_PHRASES = new Set([
   '一起开工', '一起冲', '今天也开工啦', '玩得开心', '好好休息',
@@ -21,8 +20,8 @@ const PRESET_PHRASES = new Set([
 ]);
 
 function todayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // 统一按北京时间（UTC+8）计算「今天」，避免服务器在 UTC 时区导致早 8 点前日期错位
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 }
 function parseDay(s) {
   const [y, m, d] = String(s).split('-').map(Number);
@@ -183,10 +182,31 @@ class PgStore {
   constructor(connStr) {
     let Pool;
     try { Pool = require('pg').Pool; } catch (e) { throw new Error('设置了 DATABASE_URL 但未安装 pg，请先执行 npm install'); }
-    this.pool = new Pool({ connectionString: connStr, ssl: connStr.includes('localhost') ? false : { rejectUnauthorized: false } });
+    this.pool = new Pool({
+      connectionString: connStr,
+      ssl: connStr.includes('localhost') ? false : { rejectUnauthorized: false },
+      max: 3,
+      connectionTimeoutMillis: 20000,
+      idleTimeoutMillis: 20000,
+      keepAlive: true
+    });
+    this.pool.on('error', err => console.error('pg pool idle error:', err.message));
+  }
+  async query(text, params, attempt = 1) {
+    try {
+      return await this.pool.query(text, params);
+    } catch (e) {
+      const msg = String((e && e.message) || '');
+      const transient = /ECONNRESET|ETIMEDOUT|ECONNREFUSED|EPIPE|Connection terminated|timeout|connect ECONN/i.test(msg);
+      if (attempt < 2 && transient) {
+        await new Promise(r => setTimeout(r, 1200));
+        return this.query(text, params, attempt + 1);
+      }
+      throw e;
+    }
   }
   async init() {
-    await this.pool.query(`
+    await this.query(`
       CREATE TABLE IF NOT EXISTS users (
         uid TEXT PRIMARY KEY,
         token TEXT NOT NULL,
@@ -223,9 +243,9 @@ class PgStore {
   }
   rowToInvite(r) { return r ? { code: r.code, from_uid: r.from_uid, to_uid: r.to_uid, status: r.status, created_at: Number(r.created_at) } : null; }
   rowToRel(r) { return r ? { id: r.id, a_uid: r.a_uid, b_uid: r.b_uid, status: r.status, shared_end_date: r.shared_end_date, cheers: r.cheers || {}, created_at: Number(r.created_at) } : null; }
-  async getUser(uid) { const r = await this.pool.query('SELECT * FROM users WHERE uid=$1', [uid]); return this.rowToUser(r.rows[0]); }
+  async getUser(uid) { const r = await this.query('SELECT * FROM users WHERE uid=$1', [uid]); return this.rowToUser(r.rows[0]); }
   async saveUser(u) {
-    await this.pool.query(
+    await this.query(
       `INSERT INTO users (uid, token, name, holiday_public, day_key, today_public, private_blob, recovery_code, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        ON CONFLICT (uid) DO UPDATE SET token=EXCLUDED.token, name=EXCLUDED.name, holiday_public=EXCLUDED.holiday_public,
@@ -235,40 +255,40 @@ class PgStore {
         u.private_blob ? JSON.stringify(u.private_blob) : null, u.recovery_code || null, u.updated_at]
     );
   }
-  async findUserByRecovery(code) { const r = await this.pool.query('SELECT * FROM users WHERE recovery_code=$1', [code]); return this.rowToUser(r.rows[0]); }
-  async getInvite(code) { const r = await this.pool.query('SELECT * FROM invites WHERE code=$1', [code]); return this.rowToInvite(r.rows[0]); }
+  async findUserByRecovery(code) { const r = await this.query('SELECT * FROM users WHERE recovery_code=$1', [code]); return this.rowToUser(r.rows[0]); }
+  async getInvite(code) { const r = await this.query('SELECT * FROM invites WHERE code=$1', [code]); return this.rowToInvite(r.rows[0]); }
   async saveInvite(inv) {
-    await this.pool.query(
+    await this.query(
       `INSERT INTO invites (code, from_uid, to_uid, status, created_at) VALUES ($1,$2,$3,$4,$5)
        ON CONFLICT (code) DO UPDATE SET status=EXCLUDED.status, to_uid=EXCLUDED.to_uid`,
       [inv.code, inv.from_uid, inv.to_uid || null, inv.status, inv.created_at]
     );
   }
-  async getRelation(id) { const r = await this.pool.query('SELECT * FROM relations WHERE id=$1', [id]); return this.rowToRel(r.rows[0]); }
+  async getRelation(id) { const r = await this.query('SELECT * FROM relations WHERE id=$1', [id]); return this.rowToRel(r.rows[0]); }
   async saveRelation(rel) {
-    await this.pool.query(
+    await this.query(
       `INSERT INTO relations (id, a_uid, b_uid, status, shared_end_date, cheers, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)
        ON CONFLICT (id) DO UPDATE SET status=EXCLUDED.status, cheers=EXCLUDED.cheers, shared_end_date=EXCLUDED.shared_end_date`,
       [rel.id, rel.a_uid, rel.b_uid, rel.status, rel.shared_end_date, JSON.stringify(rel.cheers || {}), rel.created_at]
     );
   }
   async activeRelationsFor(uid) {
-    const r = await this.pool.query("SELECT * FROM relations WHERE status='active' AND (a_uid=$1 OR b_uid=$1) ORDER BY created_at", [uid]);
+    const r = await this.query("SELECT * FROM relations WHERE status='active' AND (a_uid=$1 OR b_uid=$1) ORDER BY created_at", [uid]);
     return r.rows.map(x => this.rowToRel(x));
   }
   async openTargetedInviteFor(uid) {
-    const r = await this.pool.query("SELECT * FROM invites WHERE to_uid=$1 AND status='open' ORDER BY created_at DESC LIMIT 1", [uid]);
+    const r = await this.query("SELECT * FROM invites WHERE to_uid=$1 AND status='open' ORDER BY created_at DESC LIMIT 1", [uid]);
     return this.rowToInvite(r.rows[0]);
   }
   async findOpenInviteByFrom(fromUid, toUid) {
-    const r = await this.pool.query("SELECT * FROM invites WHERE from_uid=$1 AND COALESCE(to_uid,'')=COALESCE($2,'') AND status='open' ORDER BY created_at DESC LIMIT 1", [fromUid, toUid || null]);
+    const r = await this.query("SELECT * FROM invites WHERE from_uid=$1 AND COALESCE(to_uid,'')=COALESCE($2,'') AND status='open' ORDER BY created_at DESC LIMIT 1", [fromUid, toUid || null]);
     return this.rowToInvite(r.rows[0]);
   }
   async findPeers(uid, startDate, minD, maxD, excludeIds) {
     const minDate = addDays(startDate, -minD);
     const maxDate = addDays(startDate, maxD);
     const exclude = excludeIds.length ? excludeIds : ['__none__'];
-    const r = await this.pool.query(
+    const r = await this.query(
       "SELECT uid, name, holiday_public FROM users WHERE uid<>$1 AND holiday_public->>'startDate' BETWEEN $2 AND $3 AND NOT (uid = ANY($4::text[])) LIMIT 5",
       [uid, minDate, maxDate, exclude]
     );
@@ -278,9 +298,18 @@ class PgStore {
 }
 
 let store = null;
+let storeInitPromise = null;
 async function initStore() {
-  if (DATABASE_URL) { store = new PgStore(DATABASE_URL); await store.init(); }
+  const conn = process.env.DATABASE_URL || '';
+  if (conn) { store = new PgStore(conn); await store.init(); }
   else { store = new FileStore(DB_FILE); await store.init(); }
+}
+function ensureStore() {
+  if (store) return Promise.resolve(store);
+  if (!storeInitPromise) {
+    storeInitPromise = initStore().catch(err => { storeInitPromise = null; throw err; });
+  }
+  return storeInitPromise.then(() => store);
 }
 
 /* ==================== 领域规则 ==================== */
@@ -331,6 +360,13 @@ function rateLimitOk(key, max, windowMs) {
 }
 
 function readBody(req) {
+  // Vercel Serverless 会预先把 JSON 解析到 req.body
+  if (req.body !== undefined && req.body !== null && typeof req.body !== 'function') {
+    if (typeof req.body === 'string') {
+      try { return Promise.resolve(req.body ? JSON.parse(req.body) : {}); } catch (e) { return Promise.reject(e); }
+    }
+    if (typeof req.body === 'object') return Promise.resolve(req.body);
+  }
   return new Promise((resolve, reject) => {
     let raw = '';
     req.on('data', c => { raw += c; if (raw.length > 2 * 1024 * 1024) req.destroy(); });
@@ -350,6 +386,7 @@ function sendJson(res, code, obj) {
 }
 
 async function handleApi(req, res, url) {
+  await ensureStore();
   if (req.method === 'OPTIONS') {
     res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' });
     return res.end();
@@ -565,11 +602,15 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-initStore().then(() => {
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`假期计划搭子 running at http://localhost:${PORT} (storage: ${store.mode()})`);
+if (require.main === module) {
+  ensureStore().then(s => {
+    server.listen(PORT, '0.0.0.0', () => {
+      console.log(`假期计划搭子 running at http://localhost:${PORT} (storage: ${s.mode()})`);
+    });
+  }).catch(e => {
+    console.error('存储初始化失败：', e.message);
+    process.exit(1);
   });
-}).catch(e => {
-  console.error('存储初始化失败：', e.message);
-  process.exit(1);
-});
+}
+
+module.exports = { handleApi, ensureStore, todayKey };
