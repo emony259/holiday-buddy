@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>假期计划搭子</title>
+<style>
+  :root {
+    --bg: #FBFAF7;
+    --ink: #2B2C2E;
+    --ink-soft: #6E7074;
+    --ink-faint: #A6A7AA;
+    --ink-ghost: #C9C9C6;
+    --accent: #C86146;
+    --line: #ECEAE4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 16px; line-height: 1.7; letter-spacing: 0.02em; min-height: 100vh;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: none; padding: 0; text-align: left; }
+  button:focus-visible, input:focus-visible { outline: 1px solid var(--ink-ghost); outline-offset: 4px; }
+  .wrap { max-width: 540px; margin: 0 auto; padding: 40px 28px 64px; }
+  .hidden { display: none !important; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .top-meta { color: var(--ink-soft); font-size: 13.5px; letter-spacing: 0.04em; line-height: 1.6; }
+  .top-meta .sep { margin: 0 6px; color: var(--ink-ghost); }
+  .top-right { font-size: 13.5px; color: var(--ink-soft); white-space: nowrap; flex-shrink: 0; }
+  .top-right .sep { color: var(--ink-ghost); margin: 0 4px; }
+  .link { color: var(--ink-soft); font-size: 14px; padding: 2px 0; border-bottom: 1px solid transparent; transition: color .2s; }
+  .link:hover { color: var(--ink); border-bottom-color: var(--line); }
+  .link.small { font-size: 13.5px; }
+  .link.faint { color: var(--ink-faint); font-size: 12.5px; }
+
+  .adjust-panel { margin-top: 18px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .adjust-title { font-size: 13px; color: var(--ink-soft); margin-bottom: 10px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+  .chip { font-size: 14px; color: var(--ink-soft); padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .chip:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+  .chip.selected { color: var(--accent); border-bottom-color: var(--accent); }
+  .range-row { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); height: 3px; }
+
+  .invite-banner { margin-top: 30px; }
+  .invite-text { font-size: 15px; color: var(--ink); margin-bottom: 10px; }
+  .invite-actions { display: flex; gap: 28px; align-items: center; }
+  .btn-text-accent { color: var(--accent); font-size: 15px; padding: 4px 0; }
+
+  .gap-strip { margin-top: 24px; font-size: 13.5px; color: var(--ink-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+  .gap-strip button { color: var(--ink); border-bottom: 1px solid var(--ink-ghost); font-size: 13.5px; }
+
+  .carry { margin-top: 32px; }
+  .carry-label { font-size: 13px; color: var(--ink-faint); margin-bottom: 8px; }
+  .carry-item { display: block; width: 100%; padding: 7px 0; font-size: 14.5px; color: var(--ink-soft); border-bottom: 1px dashed var(--line); }
+  .carry-item:hover { color: var(--ink); }
+  .carry-sub { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 1px; }
+
+  .section-space { margin-top: 52px; }
+  .task-input-group { margin-bottom: 34px; }
+  .task-num { font-size: 12px; color: var(--ink-ghost); margin-bottom: 4px; letter-spacing: 0.1em; }
+  .input-line { width: 100%; border: none; border-bottom: 1px solid transparent; background: transparent; padding: 6px 0; }
+  .input-target { font-size: 21px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+  .input-floor { font-size: 15px; color: var(--ink-soft); }
+  .input-line::placeholder { color: var(--ink-faint); font-weight: normal; }
+  .input-floor::placeholder { color: #B9B8B3; }
+  .input-line:focus { outline: none; border-bottom-color: var(--line); }
+  .soft-hint { font-size: 12.5px; color: var(--ink-faint); margin-top: 6px; }
+  .add-task-btn { font-size: 14px; color: var(--ink-faint); margin: -8px 0 28px; padding: 4px 0; }
+  .add-task-btn:hover { color: var(--ink-soft); }
+
+  .tpl-block { margin: 8px 0 44px; }
+  .tpl-label { font-size: 12.5px; color: var(--ink-faint); margin-bottom: 10px; }
+  .tpl-row { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+  .tpl-btn { font-size: 13.5px; color: var(--ink-soft); padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .tpl-btn:hover { color: var(--ink); border-bottom-color: var(--ink-soft); }
+
+  .primary-btn {
+    display: inline-block; background: var(--accent); color: #FFFDFC; font-size: 17px;
+    letter-spacing: 0.14em; padding: 13px 54px; border-radius: 999px; text-align: center;
+    transition: opacity .2s, transform .15s;
+  }
+  .primary-btn:hover { opacity: 0.92; }
+  .primary-btn:active { transform: scale(0.98); }
+
+  .mood-line { font-size: 14px; color: var(--ink-faint); margin: 48px 0 32px; display: flex; justify-content: space-between; align-items: baseline; }
+  .mood-line.good { color: var(--accent); }
+  .task-done-group { padding: 0 0 30px; margin-bottom: 30px; border-bottom: 1px solid var(--line); }
+  .task-done-group:last-of-type { border-bottom: none; }
+  .done-title { font-size: 20px; font-weight: 500; line-height: 1.5; }
+  .done-title.is-done { color: var(--ink-soft); }
+  .done-floor { font-size: 14px; color: var(--ink-soft); margin-top: 6px; }
+  .judge-row { display: flex; gap: 26px; margin-top: 14px; }
+  .judge-btn { font-size: 14px; color: var(--ink-soft); padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .judge-btn:hover { color: var(--ink); }
+  .judge-btn.done { color: var(--accent); border-bottom-color: transparent; }
+
+  .extra-block { margin-top: 44px; padding-top: 26px; border-top: 1px solid var(--line); }
+  .extra-title { font-size: 13px; color: var(--ink-faint); margin-bottom: 8px; }
+  .extra-item { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; font-size: 14.5px; color: var(--ink-soft); }
+  .extra-item button { font-size: 12px; color: var(--ink-ghost); }
+  .extra-input-row { display: flex; align-items: baseline; gap: 18px; margin-top: 8px; }
+  .extra-input-row input { flex: 1; font-size: 14px; border-bottom: 1px solid var(--line); }
+
+  .leave-state { margin-top: 80px; }
+  .leave-state-title { font-size: 24px; font-weight: 500; color: var(--ink); margin-bottom: 12px; }
+  .leave-state-sub { font-size: 14px; color: var(--ink-faint); margin-bottom: 32px; }
+
+  .buddy-line-wrap { margin-top: 96px; min-height: 52px; }
+  .buddy-line { display: block; width: 100%; font-size: 13.5px; line-height: 1.9; color: var(--ink-ghost); min-height: 26px; }
+  .buddy-line:hover { color: var(--ink-faint); }
+
+  .sub-head { display: flex; justify-content: space-between; align-items: center; }
+  .tabs { display: flex; gap: 28px; margin-top: 42px; border-bottom: 1px solid var(--line); }
+  .tab-btn { font-size: 16px; color: var(--ink-faint); padding-bottom: 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+  .buddy-card { padding: 34px 0; border-bottom: 1px solid var(--line); }
+  .buddy-card:first-child { padding-top: 28px; }
+  .buddy-name-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .buddy-name { font-size: 18px; font-weight: 500; }
+  .buddy-section-label { font-size: 12px; color: var(--ink-faint); margin: 20px 0 6px; }
+  .buddy-task-line { font-size: 14.5px; color: var(--ink); padding: 3px 0; }
+  .buddy-task-line span { font-size: 13px; color: var(--ink-soft); display: block; }
+  .buddy-extra-line { font-size: 13.5px; color: var(--ink-soft); padding: 2px 0; }
+  .buddy-cheer-recv { font-size: 13.5px; color: var(--ink-soft); margin-top: 16px; }
+  .cheer-row { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 16px; }
+  .cheer-btn { font-size: 14px; color: var(--ink-soft); padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .cheer-btn:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .buddy-card-foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; min-height: 22px; }
+  .dissolve-btn { font-size: 12.5px; color: var(--ink-ghost); }
+  .dissolve-btn:hover { color: var(--ink-soft); }
+  .sent-note { font-size: 12.5px; color: var(--ink-faint); }
+
+  .quiet-block { margin-top: 40px; }
+  .quiet-title { font-size: 13px; color: var(--ink-faint); margin-bottom: 12px; }
+  .invite-link-box { margin-top: 14px; font-size: 12.5px; color: var(--ink-faint); word-break: break-all; line-height: 1.6; }
+  .join-code-row { display: flex; gap: 16px; align-items: baseline; margin-top: 16px; }
+  .join-code-row input { flex: 1; font-size: 13.5px; border-bottom: 1px solid var(--line); padding: 5px 0; }
+  .peer-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .peer-sub { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
+  .nick-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: baseline; }
+  .nick-row input { width: 130px; font-size: 14px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+  .code-display { font-size: 22px; letter-spacing: 0.14em; color: var(--ink); margin: 10px 0; }
+
+  .leave-reasons { margin: 26px 0 30px; display: flex; flex-wrap: wrap; gap: 12px 26px; }
+  .leave-reason-btn { font-size: 15px; color: var(--ink-soft); padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .leave-reason-btn.selected { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .step-count { font-size: 12px; color: var(--ink-ghost); letter-spacing: 0.12em; margin-bottom: 28px; }
+  .onb-question { font-size: 24px; font-weight: 500; line-height: 1.5; margin-bottom: 40px; }
+  .onb-option { display: block; width: 100%; text-align: left; font-size: 16px; color: var(--ink); padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .onb-option:hover { color: var(--accent); }
+
+  .review-block { padding: 34px 0; border-bottom: 1px solid var(--line); }
+  .review-dates { font-size: 13px; color: var(--ink-faint); margin-bottom: 18px; }
+  .review-line { font-size: 17px; line-height: 1.9; margin: 6px 0; color: var(--ink); }
+  .review-vision { font-size: 15px; color: var(--ink-soft); margin-top: 22px; line-height: 1.9; }
+  .review-entry-main { margin-top: 44px; font-size: 14px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 每日主屏 -->
+  <section id="view-main" class="view">
+    <header class="topbar">
+      <div class="top-meta">
+        <button id="holidayMetaBtn" class="link small" title="点一下调整假期天数">
+          <span id="dayLabel">假期 · 第 1 天</span><span class="sep">·</span><span id="leftLabel">还剩 29 天</span>
+        </button>
+      </div>
+      <div class="top-right">
+        <button id="topReviewBtn" class="link small hidden">回顾</button><span id="topReviewSep" class="sep hidden">·</span><button id="navBuddyBtn" class="link small">搭子</button><span class="sep">·</span><button id="navLeaveBtn" class="link small">请假</button>
+      </div>
+    </header>
+
+    <div id="holidayAdjust" class="adjust-panel hidden"></div>
+    <div id="inviteBanner" class="invite-banner hidden"></div>
+    <div id="gapStrip" class="gap-strip hidden"></div>
+
+    <!-- 任务编辑态（首次或每天未开工，以及开工后点「改一改今天」） -->
+    <div id="setupBlock">
+      <div id="editModeLine" class="soft-hint hidden" style="margin-top:32px;font-size:14px;color:var(--ink-soft)">
+        正在改今天的任务 <button id="finishEditToday" class="btn-text-accent" style="margin-left:16px">好了，回到清单</button>
+      </div>
+      <div id="longGapHint" class="soft-hint hidden" style="margin-top:40px;margin-bottom:0;font-size:15px;color:var(--ink-soft)">好久没见，今天想从哪件小事重新开始？</div>
+      <div id="carryBox" class="carry hidden"></div>
+      <div id="taskInputs" class="section-space"></div>
+      <button id="addTaskBtn" class="add-task-btn">＋ 再加一件</button>
+
+      <div class="tpl-block">
+        <div class="tpl-label" id="tplLabel">保底可以小到（点一下套用）：</div>
+        <div class="tpl-row" id="tplRow"></div>
+      </div>
+
+      <div id="startRow">
+        <button id="startBtn" class="primary-btn">开工</button>
+      </div>
+      <div id="startHint" class="soft-hint"></div>
+    </div>
+
+    <!-- 开工后清单 -->
+    <div id="startedBlock" class="hidden">
+      <div class="mood-line">
+        <span id="todayMood" style="color:inherit">开工了，去做就好</span>
+        <button id="editTodayBtn" class="link faint">改一改今天</button>
+      </div>
+      <div id="taskChecklist"></div>
+
+      <div class="extra-block">
+        <div class="extra-title">额外多做的（走加分动态，不进任务清单）</div>
+        <div id="extraList"></div>
+        <div class="chip-row" style="margin-top:10px;gap:10px 18px" id="extraPresetRow"></div>
+        <div class="extra-input-row">
+          <input id="extraInput" class="input-line" type="text" placeholder="又多做了点什么？" maxlength="40">
+          <button id="extraAddBtn" class="link small">记下</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="leaveBlock" class="leave-state hidden">
+      <div class="leave-state-title" id="leaveStateTitle">今天休息</div>
+      <div class="leave-state-sub">不计断档，也不用审批。好好玩，好好歇。</div>
+      <button id="cancelLeaveOnMain" class="link">今天还是开工 →</button>
+    </div>
+
+    <div id="holidayEndedBox" class="review-entry-main hidden">
+      <span>这个假期过完了。</span>
+      <button id="openReviewFromMain" class="link" style="color:var(--ink)">看看回顾</button>
+    </div>
+
+    <div class="buddy-line-wrap">
+      <button id="buddyLine" class="buddy-line"></button>
+    </div>
+  </section>
+
+  <!-- 搭子 · 请假 -->
+  <section id="view-buddy" class="view hidden">
+    <div class="sub-head">
+      <button id="backFromBuddy" class="link small">← 回来</button>
+    </div>
+    <div class="tabs">
+      <button id="tabBtnBuddy" class="tab-btn active">搭子</button>
+      <button id="tabBtnLeave" class="tab-btn">请假</button>
+    </div>
+    <div id="tabBuddyContent"></div>
+    <div id="tabLeaveContent" class="hidden"></div>
+  </section>
+
+  <!-- 首次开工三步 -->
+  <section id="view-onboarding" class="view hidden">
+    <div class="top-meta" style="margin-bottom:56px">假期计划搭子</div>
+    <div id="onbBody"></div>
+  </section>
+
+  <!-- 期末回顾 -->
+  <section id="view-review" class="view hidden">
+    <div class="sub-head">
+      <button id="backFromReview" class="link small">← 回来</button>
+    </div>
+    <div class="section-space" style="margin-top:44px">
+      <div style="font-size:24px;font-weight:500">假期的回顾</div>
+      <div class="soft-hint" style="margin-top:6px">不打分，也不排名。走过一段，就留下一段。</div>
+    </div>
+    <div id="reviewList"></div>
+    <div style="margin-top:36px">
+      <button id="reviewNextHolidayBtn" class="link hidden">开始下一个假期 →</button>
+      <div id="newHolidayPanel" class="adjust-panel hidden"></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+'use strict';
+
+/* ==================== 常量与工具 ==================== */
+const STORAGE_PREFIX = 'holidayPlanBuddy.data.';
+const TOKEN_PREFIX = 'holidayPlanBuddy.token.';
+const PRIMARY_UID_KEY = 'holidayPlanBuddy.primaryUid';
+const LEGACY_KEY = 'holidayPlanBuddy.v1';
+const HUB_KEY = 'holidayPlanBuddy.hubV2';
+const SESSION_UID_KEY = 'hpb.tabUid';
+const SESSION_INVITE_KEY = 'hpb.pendingInvite';
+const SCHEMA_VERSION = 3;
+
+const FLOOR_TEMPLATES = ['翻开书看第一页', '打开文档写标题', '坐到桌前', '背 5 个词'];
+const EXTRA_PRESETS = ['多看了 10 页', '多背了 10 个词', '多写了一段'];
+const NAMES_POOL = ['小满', '小 A', '阿岛', '小迟', '阿禾', '小北', '阿澄', '小舟', '阿宁', '小栖', '阿远', '小葵'];
+const ANTI_VISIONS = [
+  '又是一整个假期没动，开学前夜赶作业',
+  '刷手机到凌晨，起床就中午了',
+  '计划排得满满，第一天就崩，然后干脆不看了'
+];
+const LEAVE_REASONS = [
+  { key: '出去玩', label: '出去玩', statusLabel: '出去玩啦' },
+  { key: '生病', label: '生病', statusLabel: '在休息' },
+  { key: '陪家人', label: '陪家人', statusLabel: '陪家人啦' },
+  { key: '就想歇着', label: '就想歇着', statusLabel: '歇着啦' }
+];
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function dateKey(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function todayKey() { return dateKey(new Date()); }
+function parseDay(s) { const [y, m, d] = String(s).split('-').map(Number); return Date.UTC(y, (m || 1) - 1, d || 1); }
+function addDays(s, n) { const d = new Date(parseDay(s) + n * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
+function diffDays(a, b) { return Math.round((parseDay(b) - parseDay(a)) / 86400000); }
+function fmtShort(s) { const p = String(s).split('-'); return `${Number(p[1])}月${Number(p[2])}日`; }
+function uidGen() { return 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+function itemId() { return 't_' + Math.random().toString(36).slice(2, 9); }
+function randomToken() {
+  const arr = new Uint8Array(24);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+  else for (let i = 0; i < 24; i++) arr[i] = Math.floor(Math.random() * 256);
+  return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function $(id) { return document.getElementById(id); }
+
+function getToken(uid) {
+  try {
+    let t = localStorage.getItem(TOKEN_PREFIX + uid);
+    if (!t) { t = randomToken(); localStorage.setItem(TOKEN_PREFIX + uid, t); }
+    return t;
+  } catch (e) { return 'fallback_' + uid; }
+}
+
+function leaveLabel(leave) {
+  if (!leave) return '';
+  const found = LEAVE_REASONS.find(r => r.key === leave.reason);
+  return found ? found.statusLabel : '休息啦';
+}
+
+/* ==================== 本地数据结构（只做加和收） ==================== */
+function defaultDay() {
+  return { targets: [], extra: [], started: false, leave: null, makeup: false, makeupReturned: false, buddyStartedTogether: false };
+}
+function normalizeDay(raw) {
+  const d = defaultDay();
+  if (!raw || typeof raw !== 'object') return d;
+  d.targets = Array.isArray(raw.targets) ? raw.targets.slice(0, 3).map(t => ({
+    id: t.id || itemId(), title: String(t.title || ''), floor: String(t.floor || ''),
+    floorDone: !!t.floorDone, goalDone: !!t.goalDone
+  })) : [];
+  d.extra = Array.isArray(raw.extra) ? raw.extra.map(e => ({ id: (e && e.id) || itemId(), text: String((e && e.text) || '') })).filter(e => e.text) : [];
+  d.started = !!raw.started;
+  d.leave = raw.leave ? { reason: raw.leave.reason || '' } : null;
+  d.makeup = !!raw.makeup;
+  d.makeupReturned = !!raw.makeupReturned;
+  d.buddyStartedTogether = !!raw.buddyStartedTogether;
+  return d;
+}
+function mergeDayPair(a, b) {
+  a = normalizeDay(a); b = normalizeDay(b);
+  const out = defaultDay();
+  out.started = a.started || b.started;
+  out.leave = a.leave || b.leave;
+  out.makeup = a.makeup || b.makeup;
+  out.makeupReturned = a.makeupReturned || b.makeupReturned;
+  out.buddyStartedTogether = a.buddyStartedTogether || b.buddyStartedTogether;
+  const map = new Map();
+  for (const t of a.targets.concat(b.targets)) {
+    const key = t.title || t.floor;
+    if (!key) continue;
+    if (!map.has(key)) map.set(key, Object.assign({}, t));
+    else {
+      const c = map.get(key);
+      c.floorDone = c.floorDone || t.floorDone; c.goalDone = c.goalDone || t.goalDone;
+      if (t.floor.length > c.floor.length) c.floor = t.floor;
+    }
+  }
+  out.targets = Array.from(map.values()).slice(0, 3);
+  const texts = new Set();
+  for (const e of a.extra.concat(b.extra)) {
+    if (e.text && !texts.has(e.text)) { texts.add(e.text); out.extra.push({ id: itemId(), text: e.text }); }
+  }
+  return out;
+}
+function mergePrivateLocal(baseBlob, inBlob) {
+  if (!baseBlob) return inBlob;
+  if (!inBlob) return baseBlob;
+  const days = {};
+  for (const k of new Set([...Object.keys(baseBlob.days || {}), ...Object.keys(inBlob.days || {})])) {
+    const a = (baseBlob.days || {})[k], b = (inBlob.days || {})[k];
+    days[k] = a && b ? mergeDayPair(a, b) : (b || a);
+  }
+  const reviews = (baseBlob.reviews || []).slice();
+  for (const r of (inBlob.reviews || [])) if (!reviews.some(x => x.endDate === r.endDate)) reviews.push(r);
+  reviews.sort((x, y) => String(x.endDate).localeCompare(String(y.endDate)));
+  const bh = baseBlob.holiday || {}, ih = inBlob.holiday || {};
+  return {
+    holiday: { startDate: ih.startDate || bh.startDate || '', totalDays: ih.totalDays || bh.totalDays || 30, antiVision: ih.antiVision || bh.antiVision || null },
+    days, reviews,
+    reviewedHolidayEnds: Array.from(new Set([...(baseBlob.reviewedHolidayEnds || []), ...(inBlob.reviewedHolidayEnds || [])]))
+  };
+}
+function migrate(raw) {
+  const base = {
+    schemaVersion: SCHEMA_VERSION,
+    uid: '',
+    name: NAMES_POOL[Math.floor(Math.random() * NAMES_POOL.length)],
+    everOnboarded: false,
+    holiday: { startDate: todayKey(), totalDays: 30, antiVision: null },
+    days: {}, reviews: [], reviewedHolidayEnds: []
+  };
+  if (!raw || typeof raw !== 'object') return base;
+  const out = Object.assign({}, base, raw);
+  out.holiday = Object.assign({}, base.holiday, raw.holiday || {});
+  out.holiday.totalDays = Math.max(1, Number(out.holiday.totalDays) || 30);
+  if (!out.holiday.startDate) out.holiday.startDate = todayKey();
+  out.days = {};
+  if (raw.days && typeof raw.days === 'object') for (const k of Object.keys(raw.days)) out.days[k] = normalizeDay(raw.days[k]);
+  out.reviews = Array.isArray(raw.reviews) ? raw.reviews : [];
+  out.reviewedHolidayEnds = Array.isArray(raw.reviewedHolidayEnds) ? raw.reviewedHolidayEnds : [];
+  out.everOnboarded = !!raw.everOnboarded || !!(raw.holiday && raw.holiday.onboarded);
+  out.schemaVersion = SCHEMA_VERSION;
+  return out;
+}
+function loadDataForUid(uid) {
+  let raw = null;
+  try {
+    const txt = localStorage.getItem(STORAGE_PREFIX + uid);
+    if (txt) raw = JSON.parse(txt);
+  } catch (e) {}
+  if (!raw && uid === localStorage.getItem(PRIMARY_UID_KEY)) {
+    try { const legacy = localStorage.getItem(LEGACY_KEY); if (legacy) raw = JSON.parse(legacy); } catch (e) {}
+  }
+  const d = migrate(raw);
+  d.uid = uid;
+  return d;
+}
+
+let data = null;
+function writeLocalOnly() {
+  if (!data || !data.uid) return;
+  try {
+    localStorage.setItem(STORAGE_PREFIX + data.uid, JSON.stringify(data));
+    if (data.primaryPersist !== false) localStorage.setItem(PRIMARY_UID_KEY, data.uid);
+  } catch (e) {}
+}
+function saveData() { writeLocalOnly(); scheduleSyncMe(); }
+function getToday() {
+  const k = todayKey();
+  if (!data.days[k]) data.days[k] = defaultDay();
+  return data.days[k];
+}
+function currentPrivateBlob() {
+  return { holiday: data.holiday, days: data.days, reviews: data.reviews, reviewedHolidayEnds: data.reviewedHolidayEnds };
+}
+
+/* ==================== 假期与容错计算 ==================== */
+function endDateOf(h) { return addDays(h.startDate, Math.max(1, Number(h.totalDays) || 30) - 1); }
+function holidayInfo() {
+  const t = todayKey(), h = data.holiday;
+  const endDate = endDateOf(h);
+  const dayNum = diffDays(h.startDate, t) + 1;
+  return { startDate: h.startDate, endDate, totalDays: Number(h.totalDays), dayNum, left: Math.max(0, Number(h.totalDays) - dayNum), ended: t > endDate };
+}
+function isDayActive(rec) {
+  if (!rec) return false;
+  if (rec.started || rec.leave || rec.makeup) return true;
+  return (rec.targets || []).some(t => t.floorDone || t.goalDone);
+}
+function computeGap() {
+  const t = todayKey();
+  let gap = 0;
+  for (let i = 1; i <= 400; i++) {
+    const k = addDays(t, -i);
+    if (data.holiday.startDate > k) break;
+    if (isDayActive(data.days[k])) break;
+    gap++;
+  }
+  return gap;
+}
+function downshiftFloor(floor, title) {
+  const text = floor || title || '';
+  const m = text.match(/\d+/);
+  if (m) {
+    const n = parseInt(m[0], 10);
+    let small = n >= 20 ? Math.max(2, Math.round(n / 10)) : n >= 6 ? 2 : 1;
+    return text.replace(m[0], String(small));
+  }
+  if (/十|二十|三十|五十/.test(text) && text.length <= 10) return text.replace(/[一二两三四五六七八九十]{1,3}/, '一');
+  if (/词|单词|英语|背/.test(text)) return '背 5 个词';
+  if (/书|看|读/.test(text)) return '翻开书看第一页';
+  if (/写|文档|论文|作业|代码/.test(text)) return '打开文档写一行';
+  return '先做 2 分钟';
+}
+function isFloorTooBig(target, floor) {
+  const t = String(target || '').replace(/\s+/g, ''), f = String(floor || '').replace(/\s+/g, '');
+  if (!t || !f) return false;
+  if (t === f) return true;
+  const longer = t.length >= f.length ? t : f, shorter = t.length >= f.length ? f : t;
+  return shorter.length >= 4 && longer.includes(shorter) && shorter.length / longer.length >= 0.8;
+}
+
+/* ==================== 通信层：服务端优先，纯本地多标签兜底 ==================== */
+let channel = null;
+try { channel = new BroadcastChannel('holidayPlanBuddy.channel'); } catch (e) {}
+function broadcastChange() { if (channel) { try { channel.postMessage({ type: 'refresh' }); } catch (e) {} } }
+
+const PRESET_WHITELIST = new Set(['一起开工', '一起冲', '今天也开工啦', '玩得开心', '好好休息', '沾点动力', '厉害', '回来就好', '我也没做到，明天一起']);
+
+const LocalTransport = {
+  mode: 'local',
+  readHub() {
+    try { const h = JSON.parse(localStorage.getItem(HUB_KEY) || 'null'); if (h && h.users) return h; } catch (e) {}
+    return { users: {}, privates: {}, invites: {}, relations: {} };
+  },
+  writeHub(h) { localStorage.setItem(HUB_KEY, JSON.stringify(h)); broadcastChange(); },
+  activeRels(h, uid) {
+    const t = todayKey();
+    for (const r of Object.values(h.relations)) {
+      if (r.status !== 'active') continue;
+      if (r.sharedEndDate && t > r.sharedEndDate) { r.status = 'archived'; r.cheers = {}; }
+    }
+    return Object.values(h.relations).filter(r => r.status === 'active' && (r.a_uid === uid || r.b_uid === uid));
+  },
+  async syncMe(p) {
+    const h = this.readHub();
+    h.users[p.uid] = { uid: p.uid, name: p.name, holiday: p.holidayPublic, dayKey: p.dayKey, today: p.todayPublic };
+    h.privates[p.uid] = mergePrivateLocal(h.privates[p.uid], p.privateBlob);
+    this.activeRels(h, p.uid);
+    this.writeHub(h);
+    return { ok: true, privateBlob: h.privates[p.uid] };
+  },
+  async bootstrap(uid) { const h = this.readHub(); return { ok: true, privateBlob: h.privates[uid] || null, name: (h.users[uid] || {}).name }; },
+  async getRecoveryCode(uid) {
+    const h = this.readHub();
+    h.privates['code:' + uid] = uid; // 本地演示兜底
+    h.recovery = h.recovery || {};
+    h.recovery[uid] = 'LOC-' + uid.slice(-4).toUpperCase();
+    this.writeHub(h);
+    return { ok: true, code: h.recovery[uid] };
+  },
+  async claimRecovery(code) {
+    const h = this.readHub();
+    h.recovery = h.recovery || {};
+    const uid = Object.keys(h.recovery).find(k => h.recovery[k] === code.toUpperCase());
+    if (!uid) return { ok: false, error: '没找到这个找回码' };
+    const u = h.users[uid] || {};
+    return { ok: true, uid, token: getToken(uid), privateBlob: h.privates[uid] || null, name: u.name || '小满' };
+  },
+  async createInvite(uid, toUid) {
+    const h = this.readHub();
+    if (this.activeRels(h, uid).length >= 2) return { ok: false, error: '搭子最多两人，已经满啦' };
+    if (toUid) {
+      if (!h.users[toUid]) return { ok: false, error: '对方暂时不在' };
+      if (this.activeRels(h, uid).some(r => r.a_uid === toUid || r.b_uid === toUid)) return { ok: false, error: '你们已经是搭子啦' };
+    }
+    let code = Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, '7');
+    h.invites[code] = { code, from_uid: uid, to_uid: toUid || null, status: 'open', created_at: Date.now() };
+    this.writeHub(h);
+    return { ok: true, code };
+  },
+  async getInvite(code) {
+    const h = this.readHub();
+    const inv = h.invites[String(code || '').toUpperCase()];
+    if (!inv) return { ok: false, error: '这个邀请不存在或已失效' };
+    return { ok: true, invite: { code: inv.code, fromUid: inv.from_uid, fromName: (h.users[inv.from_uid] || {}).name || '你的同学', status: inv.status } };
+  },
+  async respondInvite(code, uid, action) {
+    const h = this.readHub();
+    const inv = h.invites[String(code || '').toUpperCase()];
+    if (!inv) return { ok: false, error: '这个邀请不存在或已失效' };
+    if (action === 'decline') { if (inv.to_uid) inv.status = 'declined'; this.writeHub(h); return { ok: true }; }
+    if (inv.from_uid === uid) return { ok: false, error: '这是你自己发出的邀请哦' };
+    if (inv.status !== 'open') return { ok: false, error: '这个邀请已经被接住啦' };
+    if (inv.to_uid && inv.to_uid !== uid) return { ok: false, error: '这是发给别人的定向邀请' };
+    const mine = this.activeRels(h, uid), froms = this.activeRels(h, inv.from_uid);
+    const already = mine.find(r => r.a_uid === inv.from_uid || r.b_uid === inv.from_uid);
+    if (already) return { ok: true, relationId: already.id, already: true };
+    if (mine.length >= 2 || froms.length >= 2) return { ok: false, error: '有一方搭子已经满两人啦' };
+    const e1 = endDateOf(h.users[inv.from_uid].holiday), e2 = endDateOf(h.users[uid].holiday);
+    const id = 'rel_' + Math.random().toString(36).slice(2, 10);
+    h.relations[id] = { id, a_uid: inv.from_uid, b_uid: uid, status: 'active', sharedEndDate: e1 < e2 ? e1 : e2, cheers: {}, createdAt: Date.now() };
+    inv.status = 'accepted';
+    this.writeHub(h);
+    return { ok: true, relationId: id };
+  },
+  async poll(uid) {
+    const h = this.readHub();
+    const rels = this.activeRels(h, uid);
+    const buddies = rels.map(r => {
+      const otherUid = r.a_uid === uid ? r.b_uid : r.a_uid;
+      const u = h.users[otherUid];
+      if (!u) return null;
+      const cheer = r.cheers && r.cheers[uid];
+      return { relationId: r.id, uid: otherUid, name: u.name, today: u.dayKey === todayKey() ? u.today : null, cheersForMe: cheer && cheer.date === todayKey() ? { text: cheer.text } : null };
+    }).filter(Boolean);
+    const inc = Object.values(h.invites).filter(i => i.status === 'open' && i.to_uid === uid).sort((a, b) => b.created_at - a.created_at);
+    const incoming = inc.length ? [{ code: inc[0].code, fromName: (h.users[inc[0].from_uid] || {}).name || '一位同学' }] : [];
+    return { ok: true, buddies, incoming };
+  },
+  async sendCheer(fromUid, relationId, text) {
+    if (!PRESET_WHITELIST.has(text)) return { ok: false, error: '只能发送预设短句' };
+    const h = this.readHub();
+    const rel = h.relations[relationId];
+    if (!rel || rel.status !== 'active') return { ok: false };
+    const recipient = rel.a_uid === fromUid ? rel.b_uid : rel.a_uid;
+    rel.cheers = rel.cheers || {};
+    rel.cheers[recipient] = { text, date: todayKey() };
+    this.writeHub(h);
+    return { ok: true };
+  },
+  async removeBuddy(uid, relationId) {
+    const h = this.readHub();
+    const rel = h.relations[relationId];
+    if (rel) { rel.status = 'dissolved'; rel.cheers = {}; this.writeHub(h); }
+    return { ok: true };
+  },
+  async findPeers(uid, startDate) {
+    const h = this.readHub();
+    const ids = new Set();
+    this.activeRels(h, uid).forEach(r => { ids.add(r.a_uid === uid ? r.b_uid : r.a_uid); });
+    return Object.values(h.users).filter(u => u.uid !== uid && !ids.has(u.uid) && u.holiday && Math.abs(diffDays(startDate, u.holiday.startDate)) <= 7).slice(0, 5)
+      .map(u => ({ uid: u.uid, name: u.name, startDate: u.holiday.startDate, totalDays: u.holiday.totalDays }));
+  }
+};
+
+const ServerTransport = {
+  mode: 'server',
+  async req(path, body) {
+    const opts = { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(path, opts);
+    return r.json();
+  },
+  syncMe(p) { return this.req('/api/me', p); },
+  bootstrap(uid) { return this.req(`/api/bootstrap?uid=${encodeURIComponent(uid)}&token=${encodeURIComponent(getToken(uid))}`); },
+  getRecoveryCode(uid) { return this.req('/api/recovery/code', { uid, token: getToken(uid) }); },
+  claimRecovery(code, localBlob) { return this.req('/api/recovery/claim', { code, localBlob }); },
+  createInvite(uid, toUid) { return this.req('/api/invite/create', { uid, token: getToken(uid), toUid: toUid || null }); },
+  getInvite(code) { return this.req('/api/invite/get?code=' + encodeURIComponent(code)); },
+  respondInvite(code, uid, action) { return this.req('/api/invite/respond', { code, uid, token: getToken(uid), action }); },
+  poll(uid) { return this.req('/api/poll?uid=' + encodeURIComponent(uid)); },
+  sendCheer(fromUid, relationId, text) { return this.req('/api/buddy/cheer', { fromUid, relationId, text }); },
+  removeBuddy(uid, relationId) { return this.req('/api/buddy/remove', { uid, relationId }); },
+  findPeers(uid, startDate) { return this.req('/api/peers?uid=' + encodeURIComponent(uid) + '&startDate=' + encodeURIComponent(startDate)); }
+};
+
+let transport = LocalTransport;
+
+/* ==================== 运行态（搭子数据只在内存，绝不写入本地历史） ==================== */
+let view = 'main';
+let buddyTab = 'buddy';
+let buddies = [];
+let incomingInvites = [];
+let pendingLinkCode = sessionStorage.getItem(SESSION_INVITE_KEY) || null;
+let pendingLinkInvite = null;
+let inviteBannerError = '';
+let inviteSentNote = '';
+let linkCodeBox = '';
+let peersList = null;
+let adjustOpen = false;
+let editingAfterStart = false;
+let newHolidayOpen = false;
+let nhTempDays = 20;
+let nhTempVision = '__keep__';
+let recoveryCodeShown = '';
+let recoveryInputOpen = false;
+let backupOpen = false;
+let recoveryMsg = '';
+let onbStep = 1;
+let onbTempDays = 20;
+let cheerSentMap = {};
+let activeTaskIdx = 0;
+
+function publicToday() {
+  const t = getToday();
+  return {
+    started: t.started,
+    leave: t.leave,
+    targets: t.targets.filter(x => x.title || x.floor).map(x => ({ title: x.title, floor: x.floor })),
+    extra: t.extra.map(e => ({ text: e.text })),
+    makeupReturned: !!t.makeupReturned
+  };
+}
+
+let syncTimer = null;
+function scheduleSyncMe() { clearTimeout(syncTimer); syncTimer = setTimeout(syncMeNow, 250); }
+
+async function syncMeNow() {
+  if (!data) return;
+  try {
+    const r = await transport.syncMe({
+      uid: data.uid, token: getToken(data.uid), name: data.name,
+      holidayPublic: { startDate: data.holiday.startDate, totalDays: data.holiday.totalDays },
+      dayKey: todayKey(), todayPublic: publicToday(), privateBlob: currentPrivateBlob()
+    });
+    if (r && r.ok && r.privateBlob) applyServerPrivateDays(r.privateBlob);
+  } catch (e) {}
+  broadcastChange();
+}
+
+function applyServerPrivateDays(blob) {
+  if (!blob) return;
+  let changed = false;
+  for (const k of Object.keys(blob.days || {})) {
+    if (!data.days[k]) { data.days[k] = normalizeDay(blob.days[k]); changed = true; }
+    else {
+      const merged = mergeDayPair(data.days[k], blob.days[k]);
+      if (JSON.stringify(merged) !== JSON.stringify(normalizeDay(data.days[k]))) { data.days[k] = merged; changed = true; }
+    }
+  }
+  for (const r of (blob.reviews || [])) {
+    if (!data.reviews.some(x => x.endDate === r.endDate)) { data.reviews.push(r); changed = true; }
+  }
+  if (changed) writeLocalOnly();
+}
+
+function checkBuddyTogether() {
+  const t = getToday();
+  if (t.started && buddies.some(b => b.today && b.today.started) && !t.buddyStartedTogether) {
+    t.buddyStartedTogether = true;
+    saveData();
+  }
+}
+
+async function refreshBuddies() {
+  if (!data) return;
+  try {
+    const r = await transport.poll(data.uid);
+    if (r && r.ok) {
+      buddies = r.buddies || [];
+      incomingInvites = r.incoming || [];
+      checkBuddyTogether();
+      checkHolidayArchive();
+      renderBuddyLine();
+      if (view === 'main') {
+        renderTop(); renderInviteBanner(); renderGapStrip();
+        const ae = document.activeElement;
+        if (!ae || ae.tagName !== 'INPUT') renderMainStateBlocks();
+      }
+      if (view === 'buddy' && buddyTab === 'buddy') {
+        const ae = document.activeElement;
+        if (!ae || ae.tagName !== 'INPUT') renderBuddyTab();
+      }
+    }
+  } catch (e) {}
+}
+
+/* ==================== 期末归档与新假期 ==================== */
+function buildReviewSnapshot() {
+  const h = holidayInfo();
+  let floorDays = 0, togetherDays = 0, leaveDays = 0;
+  for (let d = h.startDate; d <= h.endDate; d = addDays(d, 1)) {
+    const rec = data.days[d];
+    if (!rec) continue;
+    if (rec.leave) leaveDays++;
+    else if ((rec.targets || []).some(t => t.floorDone || t.goalDone)) floorDays++; // makeup 不计保底天数
+    if (rec.buddyStartedTogether) togetherDays++;
+  }
+  return {
+    id: 'rev_' + h.endDate, startDate: h.startDate, endDate: h.endDate, totalDays: h.totalDays,
+    antiVision: data.holiday.antiVision || null, floorDays, togetherDays, leaveDays, archivedAt: Date.now()
+  };
+}
+function checkHolidayArchive() {
+  const h = holidayInfo();
+  if (h.ended && !data.reviewedHolidayEnds.includes(h.endDate)) {
+    data.reviewedHolidayEnds.push(h.endDate);
+    if (!data.reviews.some(r => r.endDate === h.endDate)) data.reviews.push(buildReviewSnapshot());
+    saveData();
+  }
+}
+
+/* ==================== 主屏渲染 ==================== */
+function renderTop() {
+  const h = holidayInfo();
+  if (!h.ended) {
+    $('dayLabel').textContent = `假期 · 第 ${Math.max(1, h.dayNum)} 天`;
+    $('leftLabel').textContent = `还剩 ${h.left} 天`;
+  } else {
+    $('dayLabel').textContent = '假期 · 已结束';
+    $('leftLabel').textContent = `${h.totalDays} 天`;
+  }
+  const hasReviews = data.reviews.length > 0;
+  $('topReviewBtn').classList.toggle('hidden', !hasReviews);
+  $('topReviewSep').classList.toggle('hidden', !hasReviews);
+  $('holidayEndedBox').classList.toggle('hidden', !h.ended);
+}
+
+function renderAdjustPanel() {
+  const el = $('holidayAdjust');
+  el.classList.toggle('hidden', !adjustOpen);
+  if (!adjustOpen) return;
+  const days = data.holiday.totalDays;
+  el.innerHTML = `
+    <div class="adjust-title">调整这个假期的天数（只改倒数，不动已经记下的每一天）</div>
+    <div class="chip-row">
+      <button class="chip ${days === 20 ? 'selected' : ''}" data-adjust-preset="20">约 20 天</button>
+      <button class="chip ${days === 45 ? 'selected' : ''}" data-adjust-preset="45">约 45 天</button>
+      <button class="link small" id="adjustClose" style="margin-left:auto">好了</button>
+    </div>
+    <div class="range-row">
+      <input type="range" id="adjustRange" min="5" max="120" value="${days}">
+      <span style="font-size:13px;color:var(--ink-soft);min-width:52px;text-align:right" id="adjustNum">${days} 天</span>
+    </div>
+  `;
+  el.querySelectorAll('[data-adjust-preset]').forEach(b => {
+    b.onclick = () => { data.holiday.totalDays = Number(b.dataset.adjustPreset); saveData(); renderTop(); renderAdjustPanel(); };
+  });
+  $('adjustClose').onclick = () => { adjustOpen = false; renderAdjustPanel(); };
+  $('adjustRange').oninput = (e) => {
+    const v = Number(e.target.value);
+    data.holiday.totalDays = v;
+    $('adjustNum').textContent = v + ' 天';
+    saveData(); renderTop();
+  };
+}
+
+function renderInviteBanner() {
+  const box = $('inviteBanner');
+  let html = '';
+  if (pendingLinkInvite && pendingLinkInvite.status === 'open') {
+    html = `
+      <div class="invite-text">${escapeHtml(pendingLinkInvite.fromName)} 想和你这个假期一起开工</div>
+      <div class="invite-actions">
+        <button class="btn-text-accent" id="acceptLinkInvite">好</button>
+        <button class="link small" id="declineLinkInvite">先不了</button>
+      </div>`;
+  } else if (incomingInvites.length) {
+    html = `
+      <div class="invite-text">${escapeHtml(incomingInvites[0].fromName)} 想和你这个假期一起开工</div>
+      <div class="invite-actions">
+        <button class="btn-text-accent" id="acceptIncomingInvite">好</button>
+        <button class="link small" id="declineIncomingInvite">先不了</button>
+      </div>`;
+  } else if (inviteBannerError) {
+    html = `<div class="soft-hint">${escapeHtml(inviteBannerError)}</div>`;
+  } else if (inviteSentNote) {
+    html = `<div class="soft-hint">${escapeHtml(inviteSentNote)}</div>`;
+  }
+  box.innerHTML = html;
+  box.classList.toggle('hidden', !html);
+  if ($('acceptLinkInvite')) $('acceptLinkInvite').onclick = () => doAcceptInvite(pendingLinkCode, true);
+  if ($('declineLinkInvite')) $('declineLinkInvite').onclick = () => doDeclineInvite(pendingLinkCode, true);
+  if ($('acceptIncomingInvite')) $('acceptIncomingInvite').onclick = () => doAcceptInvite(incomingInvites[0].code, false);
+  if ($('declineIncomingInvite')) $('declineIncomingInvite').onclick = () => doDeclineInvite(incomingInvites[0].code, false);
+}
+
+async function doAcceptInvite(code, isLink) {
+  const r = await transport.respondInvite(code, data.uid, 'accept');
+  if (r.ok) {
+    if (isLink) {
+      pendingLinkCode = null; pendingLinkInvite = null;
+      sessionStorage.removeItem(SESSION_INVITE_KEY);
+    }
+    incomingInvites = [];
+    inviteBannerError = '';
+    inviteSentNote = r.already ? '你们已经是搭子啦' : '搭上啦，这个假期一起开工';
+    await syncMeNow();
+    await refreshBuddies();
+    renderInviteBanner();
+    setTimeout(() => { inviteSentNote = ''; if (view === 'main') renderInviteBanner(); }, 4000);
+  } else {
+    inviteBannerError = r.error || '暂时没搭上，明天再试试';
+    renderInviteBanner();
+  }
+}
+
+async function doDeclineInvite(code, isLink) {
+  await transport.respondInvite(code, data.uid, 'decline');
+  if (isLink) {
+    pendingLinkCode = null; pendingLinkInvite = null;
+    sessionStorage.removeItem(SESSION_INVITE_KEY);
+  }
+  incomingInvites = [];
+  renderInviteBanner();
+}
+
+function renderGapStrip() {
+  const el = $('gapStrip');
+  const gap = computeGap();
+  // 断档 1～3 天即提示（即便今天已点开工也可补昨天的缺口），补后消失
+  if (gap >= 1 && gap <= 3) {
+    el.innerHTML = gap === 1
+      ? `<span>昨天忘记上线了吧？我帮你打卡喽</span><button id="makeupBtn">补签</button>`
+      : `<span>有几天忘了上线吧？不用补作业，我帮你把缺口消掉</span><button id="makeupBtn">补签</button>`;
+    el.classList.remove('hidden');
+    $('makeupBtn').onclick = () => {
+      const now = todayKey();
+      for (let i = 1; i <= gap; i++) {
+        const k = addDays(now, -i);
+        if (k < data.holiday.startDate) continue;
+        const rec = data.days[k] ? normalizeDay(data.days[k]) : defaultDay();
+        rec.makeup = true; // 严格只消缺口，不设 started、不改任务完成状态
+        data.days[k] = rec;
+      }
+      getToday().makeupReturned = true;
+      saveData(); renderGapStrip(); renderMainStateBlocks();
+      syncMeNow().then(refreshBuddies);
+    };
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+function renderCarry() {
+  const box = $('carryBox');
+  const yKey = addDays(todayKey(), -1);
+  const yRec = data.days[yKey];
+  if (!yRec || yRec.leave) { box.classList.add('hidden'); return; }
+  const today = getToday();
+  const unfinished = (yRec.targets || []).filter(t => (t.title || t.floor) && !t.goalDone && !today.targets.some(x => x.title === t.title && (x.title || x.floor)));
+  if (!unfinished.length || today.targets.filter(x => x.title || x.floor).length >= 3) { box.classList.add('hidden'); return; }
+  box.innerHTML = `<div class="carry-label">昨天留下的，点一下接着做（顺延不作废）：</div>` + unfinished.map((t, idx) => {
+    const newFloor = t.floorDone ? t.floor : downshiftFloor(t.floor, t.title);
+    return `<button class="carry-item" data-carry="${idx}">${escapeHtml(t.title || t.floor)}${!t.floorDone ? `<span class="carry-sub">门槛已帮你调小：${escapeHtml(newFloor)}</span>` : ''}</button>`;
+  }).join('');
+  box.classList.remove('hidden');
+  box.querySelectorAll('[data-carry]').forEach(btn => {
+    btn.onclick = () => {
+      const t = unfinished[Number(btn.dataset.carry)];
+      if (!t || today.targets.filter(x => x.title || x.floor).length >= 3) return;
+      today.targets.push({ id: itemId(), title: t.title, floor: t.floorDone ? t.floor : downshiftFloor(t.floor, t.title), floorDone: false, goalDone: false });
+      today.targets = today.targets.filter((x, i, arr) => x.title || x.floor || i === arr.length - 1).slice(0, 3);
+      saveData(); renderMainStateBlocks();
+    };
+  });
+}
+
+function renderTaskInputs() {
+  const t = getToday();
+  if (!t.targets.length) t.targets = [{ id: itemId(), title: '', floor: '', floorDone: false, goalDone: false }];
+  t.targets = t.targets.slice(0, 3);
+  const rows = t.targets;
+  $('taskInputs').innerHTML = rows.map((r, i) => `
+    <div class="task-input-group" data-idx="${i}">
+      ${rows.length > 1 ? `<div class="task-num">${['一', '二', '三'][i] || i + 1}</div>` : ''}
+      <input class="input-line input-target" data-field="title" data-idx="${i}" type="text" maxlength="60" placeholder="今天想完成什么？" value="${escapeHtml(r.title)}">
+      <input class="input-line input-floor" data-field="floor" data-idx="${i}" type="text" maxlength="50" placeholder="最低做到哪就算赢？" value="${escapeHtml(r.floor)}">
+      <div class="soft-hint floor-hint ${isFloorTooBig(r.title, r.floor) ? '' : 'hidden'}" data-hint="${i}">保底要不要再缩一点？</div>
+    </div>
+  `).join('');
+  $('taskInputs').querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('focus', () => { activeTaskIdx = Number(inp.dataset.idx); });
+    inp.addEventListener('input', () => {
+      const idx = Number(inp.dataset.idx);
+      const field = inp.dataset.field;
+      if (!t.targets[idx]) t.targets[idx] = { id: itemId(), title: '', floor: '', floorDone: false, goalDone: false };
+      t.targets[idx][field] = inp.value;
+      const hint = document.querySelector(`[data-hint="${idx}"]`);
+      if (hint) hint.classList.toggle('hidden', !isFloorTooBig(t.targets[idx].title, t.targets[idx].floor));
+      $('startHint').textContent = '';
+      updateAddTaskVisibility();
+      saveData();
+    });
+  });
+  updateAddTaskVisibility();
+}
+
+function updateAddTaskVisibility() {
+  const nonEmpty = getToday().targets.filter(x => x.title || x.floor).length;
+  $('addTaskBtn').classList.toggle('hidden', nonEmpty >= 3);
+}
+
+function renderMainStateBlocks() {
+  const t = getToday();
+  const showSetup = !t.leave && (!t.started || editingAfterStart);
+  const showStarted = !t.leave && t.started && !editingAfterStart;
+  const showLeave = !!t.leave;
+
+  $('setupBlock').classList.toggle('hidden', !showSetup);
+  $('startedBlock').classList.toggle('hidden', !showStarted);
+  $('leaveBlock').classList.toggle('hidden', !showLeave);
+  $('startRow').classList.toggle('hidden', editingAfterStart);
+  $('editModeLine').classList.toggle('hidden', !editingAfterStart);
+
+  if (showSetup) {
+    const gap = computeGap();
+    const showLongGap = gap > 3 && !t.started;
+    $('longGapHint').classList.toggle('hidden', !showLongGap);
+    $('tplLabel').textContent = showLongGap ? '先把门槛放到最小（点一下就行）：' : '保底可以小到（点一下套用）：';
+    renderCarry();
+    const ae = document.activeElement;
+    if (!ae || ae.tagName !== 'INPUT') renderTaskInputs();
+  }
+
+  if (showStarted) {
+    const floorAny = t.targets.some(x => x.floorDone || x.goalDone);
+    const goalAny = t.targets.some(x => x.goalDone);
+    const moodEl = $('todayMood');
+    moodEl.parentElement.classList.toggle('good', floorAny || goalAny);
+    moodEl.textContent = goalAny ? '今天挺不错' : floorAny ? '今天没断' : (t.makeupReturned ? '回来就好，今天慢慢来' : '开工了，去做就好');
+
+    $('taskChecklist').innerHTML = t.targets.filter(x => x.title || x.floor).map(x => `
+      <div class="task-done-group">
+        <div class="done-title ${x.goalDone ? 'is-done' : ''}">${escapeHtml(x.title || x.floor)}</div>
+        ${x.floor ? `<div class="done-floor">最低做到：${escapeHtml(x.floor)}</div>` : ''}
+        <div class="judge-row">
+          <button class="judge-btn ${x.floorDone || x.goalDone ? 'done' : ''}" data-judge="floor" data-id="${x.id}">${(x.floorDone || x.goalDone) ? '✓ ' : ''}保底做到了</button>
+          <button class="judge-btn ${x.goalDone ? 'done' : ''}" data-judge="goal" data-id="${x.id}">${x.goalDone ? '✓ ' : ''}目标做到了</button>
+        </div>
+      </div>
+    `).join('');
+
+    $('taskChecklist').querySelectorAll('[data-judge]').forEach(btn => {
+      btn.onclick = () => {
+        const item = t.targets.find(x => x.id === btn.dataset.id);
+        if (!item) return;
+        if (btn.dataset.judge === 'floor') {
+          if (item.goalDone) { item.goalDone = false; item.floorDone = false; } else item.floorDone = !item.floorDone;
+        } else { item.goalDone = !item.goalDone; if (item.goalDone) item.floorDone = true; }
+        saveData(); renderMainStateBlocks();
+      };
+    });
+    renderExtra();
+  }
+
+  if (showLeave) {
+    $('leaveStateTitle').textContent = t.leave.reason ? `今天请假 · ${leaveLabel(t.leave)}` : '今天请假休息';
+  }
+}
+
+function renderExtra() {
+  const t = getToday();
+  $('extraList').innerHTML = t.extra.map(e => `<div class="extra-item"><span>${escapeHtml(e.text)}</span><button data-remove-extra="${e.id}">划掉</button></div>`).join('');
+  $('extraList').querySelectorAll('[data-remove-extra]').forEach(b => {
+    b.onclick = () => { t.extra = t.extra.filter(x => x.id !== b.dataset.removeExtra); saveData(); renderExtra(); };
+  });
+  $('extraPresetRow').innerHTML = EXTRA_PRESETS.map(p => `<button class="chip" data-extra-preset="${escapeHtml(p)}" style="font-size:12.5px">${escapeHtml(p)}</button>`).join('');
+  $('extraPresetRow').querySelectorAll('[data-extra-preset]').forEach(b => {
+    b.onclick = () => { t.extra.push({ id: itemId(), text: b.dataset.extraPreset }); saveData(); renderExtra(); };
+  });
+}
+
+function addExtraFromInput() {
+  const inp = $('extraInput'), v = inp.value.trim();
+  if (!v) return;
+  getToday().extra.push({ id: itemId(), text: v });
+  inp.value = '';
+  saveData(); renderExtra();
+}
+
+function renderTemplates() {
+  $('tplRow').innerHTML = FLOOR_TEMPLATES.map(f => `<button class="tpl-btn" data-tpl="${escapeHtml(f)}">${escapeHtml(f)}</button>`).join('');
+  $('tplRow').querySelectorAll('[data-tpl]').forEach(b => {
+    b.onclick = () => {
+      const t = getToday();
+      // 应用到正在编辑的那一行（默认第 1 行），不擅自新增任务
+      let idx = Math.min(Math.max(0, activeTaskIdx), 2);
+      while (t.targets.length <= idx && t.targets.length < 3) {
+        t.targets.push({ id: itemId(), title: '', floor: '', floorDone: false, goalDone: false });
+      }
+      if (!t.targets[idx]) idx = 0;
+      t.targets[idx].floor = b.dataset.tpl;
+      saveData();
+      renderTaskInputs();
+      const inp = document.querySelector(`input[data-field="floor"][data-idx="${idx}"]`);
+      if (inp) inp.focus();
+    };
+  });
+}
+
+function renderBuddyLine() {
+  const el = $('buddyLine');
+  const lines = [];
+  for (const b of buddies) {
+    const bt = b.today;
+    if (b.cheersForMe && b.cheersForMe.text) { lines.push(`${escapeHtml(b.name)}：${escapeHtml(b.cheersForMe.text)}`); continue; }
+    if (!bt || (!bt.started && !bt.leave)) continue; // 既没开工也没请假 → 安静留白
+    if (bt.leave) lines.push(`${escapeHtml(b.name)}请假 · ${escapeHtml(leaveLabel(bt.leave))}`);
+    else if (bt.started) {
+      if ((bt.extra || []).length > 0) lines.push(`${escapeHtml(b.name)}：今天多做了点，你也加油`);
+      else if (bt.makeupReturned) lines.push(`${escapeHtml(b.name)}：回来开工啦`);
+      else lines.push(`${escapeHtml(b.name)}：今天开工啦`);
+    }
+  }
+  el.innerHTML = lines.join('<br>');
+}
+
+function renderMain() {
+  renderTop(); renderAdjustPanel(); renderInviteBanner(); renderGapStrip(); renderMainStateBlocks(); renderBuddyLine();
+}
+
+function renderAll() {
+  ['main', 'buddy', 'onboarding', 'review'].forEach(v => $('view-' + v).classList.toggle('hidden', view !== v));
+  if (view === 'main') renderMain();
+  if (view === 'buddy') { renderBuddyTabs(); renderBuddyTab(); renderLeaveTab(); }
+  if (view === 'onboarding') renderOnboarding();
+  if (view === 'review') renderReview();
+}
+
+/* ==================== 搭子 · 请假 ==================== */
+function renderBuddyTabs() {
+  $('tabBtnBuddy').classList.toggle('active', buddyTab === 'buddy');
+  $('tabBtnLeave').classList.toggle('active', buddyTab === 'leave');
+  $('tabBuddyContent').classList.toggle('hidden', buddyTab !== 'buddy');
+  $('tabLeaveContent').classList.toggle('hidden', buddyTab !== 'leave');
+}
+
+function presetsFor(buddy) {
+  const t = buddy.today;
+  if (t && t.leave) return ['玩得开心', '好好休息', '我也没做到，明天一起'];
+  if (t && t.makeupReturned) return ['回来就好', '一起冲', '我也没做到，明天一起'];
+  if (t && (t.extra || []).length > 0) return ['沾点动力', '厉害', '我也没做到，明天一起'];
+  if (t && t.started) return ['一起冲', '今天也开工啦', '我也没做到，明天一起'];
+  return ['一起开工', '一起冲', '我也没做到，明天一起'];
+}
+
+function renderBuddyTab() {
+  const box = $('tabBuddyContent');
+  const h = holidayInfo();
+  let html = '';
+
+  if (h.ended || !buddies.length) {
+    html += `<div style="margin-top:34px;font-size:14px;color:var(--ink-faint)">${h.ended ? '假期结束了，这段搭子关系已经轻轻收好。下个假期想继续的话，重新发一次邀请就好。' : '现在还没有搭子。不用着急，一个人也能开工。'}</div>`;
+  }
+
+  html += buddies.map(b => {
+    const t = b.today;
+    let statusLine = '';
+    if (t && t.leave) statusLine = `请假 · ${leaveLabel(t.leave)}`;
+    else if (t && t.started) statusLine = t.makeupReturned ? '回来开工啦' : '今天已开工';
+
+    let tasksHtml = '';
+    if (t && (t.targets || []).length) {
+      tasksHtml = `<div class="buddy-section-label">今天的目标和保底</div>` + t.targets.map(x => `<div class="buddy-task-line">${escapeHtml(x.title || x.floor)}<span>最低做到：${escapeHtml(x.floor || '—')}</span></div>`).join('');
+    }
+    let extraHtml = '';
+    if (t && (t.extra || []).length) extraHtml = `<div class="buddy-section-label">加分动态</div>` + t.extra.map(e => `<div class="buddy-extra-line">＋ ${escapeHtml(e.text)}</div>`).join('');
+    const cheerHtml = (b.cheersForMe && b.cheersForMe.text) ? `<div class="buddy-cheer-recv">TA 今天给你留了一句：「${escapeHtml(b.cheersForMe.text)}」</div>` : '';
+    const presets = presetsFor(b);
+    const sent = cheerSentMap[b.relationId] ? `<span class="sent-note">已送到</span>` : '';
+
+    return `
+      <div class="buddy-card">
+        <div class="buddy-name-row"><div class="buddy-name">${escapeHtml(b.name)}</div>${statusLine ? `<div class="soft-hint">${escapeHtml(statusLine)}</div>` : ''}</div>
+        ${tasksHtml}${extraHtml}${cheerHtml}
+        <div class="cheer-row">${presets.map(p => `<button class="cheer-btn" data-cheer-rel="${b.relationId}" data-cheer-text="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div>
+        <div class="buddy-card-foot">
+          <button class="dissolve-btn" data-dissolve="${b.relationId}">暂时不搭了</button>
+          ${sent}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (!h.ended && buddies.length < 2) {
+    html += `
+      <div class="quiet-block">
+        <div class="quiet-title">${buddies.length === 0 ? '想找个同路人：' : '还可以再加一位（最多两位）：'}</div>
+        <div class="chip-row">
+          <button class="link small" id="genInviteBtn" style="color:var(--ink);font-size:14.5px">发个邀请链接</button>
+          ${linkCodeBox ? `<button class="link small" id="copyLinkBtn">复制链接</button>` : ''}
+        </div>
+        ${linkCodeBox ? `<div class="invite-link-box" id="inviteLinkText">${escapeHtml(buildInviteUrl(linkCodeBox))}</div><div class="soft-hint" id="copyFeedback">发到宿舍群或微信就好。对方点开点「好」就能搭上，不用先填设置。</div>` : ''}
+        <div class="join-code-row">
+          <input id="joinCodeInput" class="input-line" type="text" placeholder="也可以粘贴对方的邀请链接或短码" maxlength="200">
+          <button id="openCodeBtn" class="link small">打开</button>
+        </div>
+        ${inviteBannerError ? `<div class="soft-hint" style="margin-top:8px">${escapeHtml(inviteBannerError)}</div>` : ''}
+        <div style="margin-top:34px">
+          <button id="showPeersBtn" class="link faint">${peersList ? '收起同期推荐' : '看看假期时间相近的人'}</button>
+        </div>
+        <div id="peersBox">${renderPeersHtml()}</div>
+      </div>
+    `;
+  }
+
+  // 昵称（允许自填，用户定案；默认给预设，不打字也能换）
+  html += `
+    <div class="quiet-block">
+      <div class="quiet-title">别人看到的你</div>
+      <div class="nick-row">
+        <input id="nickInput" type="text" maxlength="12" value="${escapeHtml(data.name)}">
+        <button id="saveNickBtn" class="link small">保存称呼</button>
+        <button id="cycleNickBtn" class="link faint">换一个预设</button>
+      </div>
+      <div class="soft-hint" id="nickNote"></div>
+    </div>
+  `;
+
+  box.innerHTML = html;
+
+  box.querySelectorAll('[data-cheer-rel]').forEach(btn => {
+    btn.onclick = async () => {
+      const relId = btn.dataset.cheerRel, text = btn.dataset.cheerText;
+      const r = await transport.sendCheer(data.uid, relId, text);
+      if (r.ok) { cheerSentMap[relId] = text; broadcastChange(); renderBuddyTab(); }
+    };
+  });
+
+  box.querySelectorAll('[data-dissolve]').forEach(btn => {
+    btn.onclick = async () => {
+      const relId = btn.dataset.dissolve;
+      buddies = buddies.filter(x => x.relationId !== relId);
+      delete cheerSentMap[relId];
+      await transport.removeBuddy(data.uid, relId);
+      broadcastChange();
+      renderBuddyTab(); renderBuddyLine();
+    };
+  });
+
+  if ($('genInviteBtn')) $('genInviteBtn').onclick = async () => {
+    inviteBannerError = '';
+    const r = await transport.createInvite(data.uid, null);
+    if (r.ok) {
+      linkCodeBox = r.code; renderBuddyTab();
+      try { await navigator.clipboard.writeText(buildInviteUrl(r.code)); $('copyFeedback').textContent = '链接已复制，发到宿舍群或微信就好。'; } catch (e) {}
+    } else { inviteBannerError = r.error || '暂时发不出去'; renderBuddyTab(); }
+  };
+  if ($('copyLinkBtn')) $('copyLinkBtn').onclick = async () => {
+    try { await navigator.clipboard.writeText(buildInviteUrl(linkCodeBox)); } catch (e) {}
+    if ($('copyFeedback')) $('copyFeedback').textContent = '链接已复制，发出去就好。';
+  };
+  if ($('openCodeBtn')) $('openCodeBtn').onclick = async () => {
+    const raw = $('joinCodeInput').value.trim();
+    if (!raw) return;
+    let code = raw;
+    try { if (raw.includes('invite=')) code = new URL(raw, location.href).searchParams.get('invite') || raw; } catch (e) {}
+    inviteBannerError = '';
+    const r = await transport.getInvite(code.toUpperCase());
+    if (!r.ok) inviteBannerError = r.error || '没找到这个邀请';
+    else if (r.invite.fromUid === data.uid) inviteBannerError = '这是你自己发出的邀请哦';
+    else {
+      const res = await transport.respondInvite(code.toUpperCase(), data.uid, 'accept');
+      if (res.ok) {
+        inviteBannerError = ''; inviteSentNote = res.already ? '你们已经是搭子啦' : '搭上啦，这个假期一起开工';
+        await refreshBuddies();
+        view = 'main'; renderAll(); return;
+      } else inviteBannerError = res.error || '暂时没搭上';
+    }
+    renderBuddyTab();
+  };
+  if ($('showPeersBtn')) $('showPeersBtn').onclick = async () => {
+    if (peersList) { peersList = null; renderBuddyTab(); return; }
+    peersList = await transport.findPeers(data.uid, data.holiday.startDate);
+    renderBuddyTab();
+  };
+  box.querySelectorAll('[data-peer-invite]').forEach(btn => {
+    btn.onclick = async () => {
+      const r = await transport.createInvite(data.uid, btn.dataset.peerInvite);
+      btn.textContent = r.ok ? '已发出邀请' : (r.error || '发不出');
+      btn.disabled = true;
+    };
+  });
+
+  $('saveNickBtn').onclick = () => {
+    const v = $('nickInput').value.trim().slice(0, 12);
+    if (!v) { $('nickNote').textContent = '称呼留空啦，就先还叫原来的名字。'; return; }
+    data.name = v; saveData();
+    $('nickNote').textContent = '已保存，搭子那边看到的你就是这个名字。';
+    syncMeNow().then(refreshBuddies);
+  };
+  $('cycleNickBtn').onclick = () => {
+    const idx = NAMES_POOL.indexOf(data.name);
+    data.name = NAMES_POOL[(idx + 1) % NAMES_POOL.length];
+    saveData(); renderBuddyTab();
+    syncMeNow().then(refreshBuddies);
+  };
+}
+
+function renderPeersHtml() {
+  if (!peersList) return '';
+  if (!peersList.length) return `<div class="soft-hint" style="margin-top:10px">这附近暂时没有假期时间相近的人，把邀请链接发给认识的同路人也很轻。</div>`;
+  return peersList.map(p => `<div class="peer-row"><div>${escapeHtml(p.name)}<span class="peer-sub">假期 ${fmtShort(p.startDate)} 起 · 约 ${p.totalDays} 天</span></div><button class="link small" data-peer-invite="${p.uid}">邀请</button></div>`).join('');
+}
+
+function buildInviteUrl(code) {
+  if (location.protocol.startsWith('http')) return `${location.origin}${location.pathname}?invite=${encodeURIComponent(code)}`;
+  return code;
+}
+
+/* ==================== 请假 + 找回/备份 ==================== */
+function renderLeaveTab() {
+  const box = $('tabLeaveContent');
+  const t = getToday();
+  const curReason = t.leave ? (t.leave.reason || '') : '';
+  box.innerHTML = `
+    <div style="margin-top:36px">
+      <div style="font-size:22px;font-weight:500;margin-bottom:8px">今天出门 / 休息</div>
+      <div class="soft-hint">不限次数，不需要审批，也不算断档。搭子只会看到你去休息啦。</div>
+      <div class="leave-reasons">
+        ${LEAVE_REASONS.map(r => `<button class="leave-reason-btn ${curReason === r.key ? 'selected' : ''}" data-leave-reason="${r.key}">${r.label}</button>`).join('')}
+      </div>
+      ${t.leave
+        ? `<div class="soft-hint" style="margin-bottom:20px">今天已请假 · ${escapeHtml(leaveLabel(t.leave))}</div><button id="cancelLeaveBtn" class="link">取消今天的请假</button>`
+        : `<button id="takeLeaveBtn" class="link" style="color:var(--ink);font-size:15px">今天出门 / 休息 →</button>`}
+
+      <div class="quiet-block" style="margin-top:64px">
+        <div class="quiet-title">换设备与备份（平时不用管，记录都在云端存着）</div>
+        <div class="chip-row">
+          <button class="link small" id="genRecoveryBtn">生成我的找回码</button>
+          <button class="link small" id="toggleBackupBtn">备份文件</button>
+          <button class="link faint" id="toggleRecoveryBtn">在新设备输入找回码</button>
+        </div>
+        ${recoveryCodeShown ? `
+          <div class="code-display">${escapeHtml(recoveryCodeShown)}</div>
+          <div class="soft-hint">换手机时在新设备点「在新设备输入找回码」填它就好。旧记录只会合并进来，不会少。</div>
+        ` : ''}
+        ${recoveryInputOpen ? `
+          <div class="join-code-row">
+            <input id="recoveryCodeInput" class="input-line" type="text" placeholder="粘贴找回码，如 XXXX-XXXX" maxlength="20">
+            <button id="doClaimRecoveryBtn" class="link small" style="color:var(--ink)">找回</button>
+          </div>
+        ` : ''}
+        ${backupOpen ? `
+          <div class="chip-row" style="margin-top:14px">
+            <button id="exportBtn" class="link small">导出备份文件</button>
+            <button id="importBtn" class="link small">从备份文件合并</button>
+            <input type="file" id="importFile" accept="application/json" class="hidden">
+          </div>
+        ` : ''}
+        <div class="soft-hint" id="recoveryNote" style="margin-top:10px">${escapeHtml(recoveryMsg)}</div>
+      </div>
+    </div>
+  `;
+
+  box.querySelectorAll('[data-leave-reason]').forEach(b => {
+    b.onclick = () => {
+      const key = b.dataset.leaveReason;
+      if (t.leave && t.leave.reason === key) t.leave = null; else t.leave = { reason: key };
+      saveData(); renderLeaveTab(); renderMain();
+    };
+  });
+  if ($('takeLeaveBtn')) $('takeLeaveBtn').onclick = () => { t.leave = { reason: '' }; saveData(); renderLeaveTab(); renderMain(); };
+  if ($('cancelLeaveBtn')) $('cancelLeaveBtn').onclick = () => { t.leave = null; saveData(); renderLeaveTab(); renderMain(); };
+
+  $('genRecoveryBtn').onclick = async () => {
+    await syncMeNow();
+    const r = await transport.getRecoveryCode(data.uid);
+    if (r.ok) { recoveryCodeShown = r.code; recoveryMsg = ''; renderLeaveTab(); }
+    else recoveryMsg = r.error || '暂时生成不了找回码';
+  };
+  $('toggleBackupBtn').onclick = () => { backupOpen = !backupOpen; renderLeaveTab(); };
+  $('toggleRecoveryBtn').onclick = () => { recoveryInputOpen = !recoveryInputOpen; renderLeaveTab(); if (recoveryInputOpen) $('recoveryCodeInput').focus(); };
+  if ($('doClaimRecoveryBtn')) $('doClaimRecoveryBtn').onclick = doClaimRecovery;
+
+  if ($('exportBtn')) $('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `假期计划备份-${todayKey()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    recoveryMsg = '备份文件已下载，在新设备点「从备份文件合并」即可找回。';
+    renderLeaveTab();
+  };
+  if ($('importBtn')) $('importBtn').onclick = () => $('importFile').click();
+  if ($('importFile')) $('importFile').onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const incoming = migrate(JSON.parse(reader.result));
+        const merged = mergePrivateLocal(currentPrivateBlob(), { days: incoming.days, reviews: incoming.reviews, reviewedHolidayEnds: incoming.reviewedHolidayEnds, holiday: data.holiday });
+        data.days = merged.days; data.reviews = merged.reviews; data.reviewedHolidayEnds = merged.reviewedHolidayEnds;
+        data.everOnboarded = data.everOnboarded || incoming.everOnboarded;
+        saveData(); renderAll();
+        recoveryMsg = '已经合并回来了，之前的记录一条没少。';
+      } catch (err) { recoveryMsg = '这个文件读不出来，原来的记录都还在。'; }
+    };
+    reader.readAsText(file);
+  };
+}
+
+async function doClaimRecovery() {
+  const code = $('recoveryCodeInput').value.trim();
+  if (!code) return;
+  await syncMeNow();
+  const r = await transport.claimRecovery(code, currentPrivateBlob());
+  if (!r.ok) { recoveryMsg = r.error || '没找到这个找回码'; renderLeaveTab(); return; }
+  const newUid = r.uid, newToken = r.token;
+  try {
+    localStorage.setItem(TOKEN_PREFIX + newUid, newToken);
+    localStorage.setItem(PRIMARY_UID_KEY, newUid);
+  } catch (e) {}
+  sessionStorage.setItem(SESSION_UID_KEY, newUid);
+  // 合并本地与原账号记录（服务端已合并过一遍，这里再并一次保险）
+  const oldLocal = data;
+  data = loadDataForUid(newUid);
+  const merged = mergePrivateLocal(r.privateBlob, oldLocal ? currentPrivateBlob() : null);
+  data.days = merged.days; data.reviews = merged.reviews; data.reviewedHolidayEnds = merged.reviewedHolidayEnds;
+  if (merged.holiday && merged.holiday.startDate) data.holiday = merged.holiday;
+  data.name = r.name || data.name;
+  data.everOnboarded = true;
+  data.primaryPersist = true;
+  data.uid = newUid;
+  recoveryCodeShown = ''; recoveryInputOpen = false; recoveryMsg = '记录都找回来了，之前的每一天和搭子都在。';
+  saveData();
+  await syncMeNow();
+  await refreshBuddies();
+  view = 'main';
+  renderAll();
+}
+
+/* ==================== 首次三步开场 ==================== */
+function renderOnboarding() {
+  const b = $('onbBody');
+  if (onbStep === 1) {
+    b.innerHTML = `
+      <div class="step-count">1 / 2 步小设置 · 点一下就走</div>
+      <div class="onb-question">这个假期，大概有多长？</div>
+      <button class="onb-option" data-days="20">寒假约 20 天</button>
+      <button class="onb-option" data-days="45">暑假约 45 天</button>
+      <div class="onb-option" style="cursor:default">
+        <div>自己选：约 <span id="onbDaysNum">${onbTempDays}</span> 天</div>
+        <div class="range-row"><input type="range" id="onbRange" min="7" max="90" value="${onbTempDays}"><button class="link small" id="onbCustomOk">选好啦</button></div>
+      </div>
+    `;
+    b.querySelectorAll('[data-days]').forEach(btn => { btn.onclick = () => { onbTempDays = Number(btn.dataset.days); onbStep = 2; renderOnboarding(); }; });
+    $('onbRange').oninput = (e) => { onbTempDays = Number(e.target.value); $('onbDaysNum').textContent = onbTempDays; };
+    $('onbCustomOk').onclick = () => { onbStep = 2; renderOnboarding(); };
+  } else {
+    b.innerHTML = `
+      <div class="step-count">最后一步</div>
+      <div class="onb-question" style="margin-bottom:12px">这个假期，你最不想再重复的是什么？</div>
+      <div class="soft-hint" style="margin-bottom:28px">只给自己看，搭子看不到，平时也不会挂在屏幕上。</div>
+      ${ANTI_VISIONS.map((v, i) => `<button class="onb-option" data-vision="${i}">${escapeHtml(v)}</button>`).join('')}
+      <button class="onb-option" data-vision="skip" style="color:var(--ink-faint)">跳过</button>
+    `;
+    b.querySelectorAll('[data-vision]').forEach(btn => {
+      btn.onclick = () => {
+        const v = btn.dataset.vision;
+        data.holiday.antiVision = v === 'skip' ? null : ANTI_VISIONS[Number(v)];
+        finishOnboarding();
+      };
+    });
+  }
+}
+
+function finishOnboarding() {
+  data.everOnboarded = true;
+  data.holiday.totalDays = onbTempDays || 20;
+  data.holiday.startDate = todayKey();
+  getToday().started = true;
+  onbStep = 1;
+  editingAfterStart = false;
+  saveData();
+  view = 'main'; renderAll();
+  syncMeNow().then(refreshBuddies);
+}
+
+function cleanCurrentTasks() {
+  const t = getToday();
+  t.targets = t.targets.filter(x => String(x.title).trim() || String(x.floor).trim()).map(x => ({
+    id: x.id || itemId(),
+    title: String(x.title).trim() || String(x.floor).trim(),
+    floor: String(x.floor).trim() || downshiftFloor('', String(x.title).trim()),
+    floorDone: !!x.floorDone,
+    goalDone: !!x.goalDone
+  })).slice(0, 3);
+  return t.targets;
+}
+
+function tryStartWork() {
+  const cleaned = cleanCurrentTasks();
+  if (!cleaned.length) { $('startHint').textContent = '先写下一件小事，或点一个上面的保底模板。'; return; }
+  if (!data.everOnboarded) {
+    onbStep = 1; onbTempDays = 20;
+    view = 'onboarding'; renderAll(); return;
+  }
+  const td = getToday();
+  td.started = true;
+  td.leave = null;
+  editingAfterStart = false;
+  saveData(); renderAll();
+  syncMeNow().then(refreshBuddies);
+}
+
+/* ==================== 期末回顾与新假期面板 ==================== */
+function renderReview() {
+  const list = $('reviewList');
+  const sorted = data.reviews.slice().sort((a, b) => a.endDate.localeCompare(b.endDate));
+  list.innerHTML = sorted.length ? sorted.map(r => `
+    <div class="review-block">
+      <div class="review-dates">${fmtShort(r.startDate)} — ${fmtShort(r.endDate)} · 共 ${r.totalDays} 天</div>
+      <div class="review-line">这个假期，你守住了 ${r.floorDays} 天保底。</div>
+      <div class="review-line">有 ${r.togetherDays} 天是和搭子一起开工的。</div>
+      <div class="review-line">请了 ${r.leaveDays} 天假。</div>
+      ${r.antiVision ? `<div class="review-vision">假期开始时你说不想再「${escapeHtml(r.antiVision)}」，这次没有。</div>` : ''}
+    </div>
+  `).join('') : `<div class="review-block"><div class="review-vision">假期走完以后会出现在这里，一段一段慢慢变厚。</div></div>`;
+
+  const ended = holidayInfo().ended;
+  $('reviewNextHolidayBtn').classList.toggle('hidden', !ended);
+  renderNewHolidayPanel();
+}
+
+function renderNewHolidayPanel() {
+  const el = $('newHolidayPanel');
+  el.classList.toggle('hidden', !newHolidayOpen);
+  if (!newHolidayOpen) return;
+  const visions = [['__keep__', `沿用上次那句（${data.holiday.antiVision ? '有' : '无'}）`], ...ANTI_VISIONS.map((v, i) => [String(i), v]), ['skip', '不再设反愿景']];
+  el.innerHTML = `
+    <div class="adjust-title">下一个假期大概多长？（点选即可）</div>
+    <div class="chip-row">
+      <button class="chip ${nhTempDays === 20 ? 'selected' : ''}" data-nh-preset="20">约 20 天</button>
+      <button class="chip ${nhTempDays === 45 ? 'selected' : ''}" data-nh-preset="45">约 45 天</button>
+    </div>
+    <div class="range-row">
+      <input type="range" id="nhRange" min="10" max="90" value="${nhTempDays}">
+      <span id="nhNum" style="font-size:13px;color:var(--ink-soft);min-width:52px;text-align:right">${nhTempDays} 天</span>
+    </div>
+    <div class="adjust-title" style="margin-top:22px">反愿景（可沿用或换一句）：</div>
+    <div class="chip-row" style="flex-direction:column;align-items:flex-start;gap:6px">
+      ${visions.map(([k, label]) => `<button class="chip ${nhTempVision === k ? 'selected' : ''}" data-nh-vision="${k}">${escapeHtml(label)}</button>`).join('')}
+    </div>
+    <div style="margin-top:24px"><button id="confirmNewHoliday" class="btn-text-accent">开始新的假期 →</button></div>
+  `;
+  el.querySelectorAll('[data-nh-preset]').forEach(b => { b.onclick = () => { nhTempDays = Number(b.dataset.nhPreset); renderNewHolidayPanel(); }; });
+  $('nhRange').oninput = e => { nhTempDays = Number(e.target.value); $('nhNum').textContent = nhTempDays + ' 天'; };
+  el.querySelectorAll('[data-nh-vision]').forEach(b => { b.onclick = () => { nhTempVision = b.dataset.nhVision; renderNewHolidayPanel(); }; });
+  $('confirmNewHoliday').onclick = () => {
+    checkHolidayArchive();
+    let vision = data.holiday.antiVision || null;
+    if (nhTempVision === 'skip') vision = null;
+    else if (nhTempVision !== '__keep__') vision = ANTI_VISIONS[Number(nhTempVision)] || null;
+    data.holiday = { startDate: todayKey(), totalDays: nhTempDays, antiVision: vision };
+    data.everOnboarded = true; // 三步开场只做一次
+    editingAfterStart = false; newHolidayOpen = false;
+    saveData();
+    view = 'main'; renderAll();
+    syncMeNow().then(refreshBuddies);
+  };
+}
+
+/* ==================== 事件与启动 ==================== */
+function bindEvents() {
+  $('holidayMetaBtn').onclick = () => { adjustOpen = !adjustOpen; renderAdjustPanel(); };
+  $('navBuddyBtn').onclick = () => { view = 'buddy'; buddyTab = 'buddy'; renderAll(); refreshBuddies(); };
+  $('navLeaveBtn').onclick = () => { view = 'buddy'; buddyTab = 'leave'; renderAll(); };
+  $('buddyLine').onclick = () => { view = 'buddy'; buddyTab = 'buddy'; renderAll(); refreshBuddies(); };
+  $('backFromBuddy').onclick = () => { view = 'main'; renderAll(); };
+  $('tabBtnBuddy').onclick = () => { buddyTab = 'buddy'; renderBuddyTabs(); renderBuddyTab(); };
+  $('tabBtnLeave').onclick = () => { buddyTab = 'leave'; renderLeaveTab(); renderBuddyTabs(); };
+
+  $('addTaskBtn').onclick = () => {
+    const t = getToday();
+    t.targets = t.targets.filter(x => x.title || x.floor);
+    if (t.targets.length >= 3) return;
+    t.targets.push({ id: itemId(), title: '', floor: '', floorDone: false, goalDone: false });
+    activeTaskIdx = t.targets.length - 1;
+    saveData(); renderTaskInputs();
+    const inputs = $('taskInputs').querySelectorAll('input[data-field="title"]');
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  };
+
+  $('startBtn').onclick = tryStartWork;
+  $('editTodayBtn').onclick = () => { editingAfterStart = true; renderMainStateBlocks(); };
+  $('finishEditToday').onclick = () => { cleanCurrentTasks(); editingAfterStart = false; saveData(); renderMain(); };
+  $('extraAddBtn').onclick = addExtraFromInput;
+  $('extraInput').addEventListener('keydown', e => { if (e.key === 'Enter') addExtraFromInput(); });
+  $('cancelLeaveOnMain').onclick = () => { const t = getToday(); t.leave = null; t.started = true; saveData(); renderMain(); syncMeNow(); };
+
+  $('topReviewBtn').onclick = () => { newHolidayOpen = false; view = 'review'; renderAll(); };
+  $('openReviewFromMain').onclick = () => { newHolidayOpen = false; view = 'review'; renderAll(); };
+  $('backFromReview').onclick = () => { view = 'main'; renderAll(); };
+  $('reviewNextHolidayBtn').onclick = () => { nhTempDays = data.holiday.totalDays || 20; nhTempVision = '__keep__'; newHolidayOpen = !newHolidayOpen; renderReview(); };
+
+  window.addEventListener('storage', e => { if (e.key === HUB_KEY) refreshBuddies(); });
+  if (channel) channel.onmessage = () => { refreshBuddies(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { syncMeNow().then(refreshBuddies); } });
+  setInterval(() => { if (!document.hidden) refreshBuddies(); }, 8000);
+}
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const inviteCode = params.get('invite');
+
+  let useServer = false;
+  if (location.protocol.startsWith('http')) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 1500);
+      const r = await fetch('/api/ping', { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (r.ok) { const j = await r.json(); useServer = !!j.ok; }
+    } catch (e) {}
+  }
+  transport = useServer ? ServerTransport : LocalTransport;
+
+  let linkInfo = null;
+  if (inviteCode || pendingLinkCode) {
+    const code = (inviteCode || pendingLinkCode).toUpperCase();
+    try { linkInfo = await transport.getInvite(code); } catch (e) {}
+    if (linkInfo && linkInfo.ok && linkInfo.invite.status === 'open') {
+      pendingLinkCode = code; sessionStorage.setItem(SESSION_INVITE_KEY, code);
+    } else {
+      pendingLinkCode = null; sessionStorage.removeItem(SESSION_INVITE_KEY);
+    }
+  }
+
+  const sessionUid = sessionStorage.getItem(SESSION_UID_KEY);
+  let primaryUid = null;
+  try { primaryUid = localStorage.getItem(PRIMARY_UID_KEY); } catch (e) {}
+
+  if (sessionUid) {
+    data = loadDataForUid(sessionUid); data.primaryPersist = true;
+  } else if (pendingLinkCode && linkInfo && linkInfo.invite.fromUid === primaryUid) {
+    // 同一浏览器新开自己发出的链接 → 独立新身份 B，方便体验真实搭子流程
+    data = loadDataForUid(uidGen());
+    data.name = NAMES_POOL[(NAMES_POOL.indexOf(linkInfo.invite.fromName) + 1) % NAMES_POOL.length] || '小 A';
+    data.primaryPersist = false;
+    sessionStorage.setItem(SESSION_UID_KEY, data.uid);
+  } else {
+    const uid = primaryUid || uidGen();
+    data = loadDataForUid(uid); data.primaryPersist = true;
+    try { localStorage.setItem(PRIMARY_UID_KEY, uid); } catch (e) {}
+    sessionStorage.setItem(SESSION_UID_KEY, uid);
+  }
+
+  const hadLocalRecords = Object.keys(data.days).length > 0 || data.reviews.length > 0;
+  writeLocalOnly();
+
+  if (pendingLinkCode && linkInfo && linkInfo.ok) pendingLinkInvite = linkInfo.invite;
+  if (location.search.includes('invite=')) { try { history.replaceState({}, '', location.pathname); } catch (e) {} }
+
+  // 云端拉取私有记录（换设备刷新/重装但 token 还在时自动找回；绝不覆盖本地较新记录）
+  try {
+    const b = await transport.bootstrap(data.uid);
+    if (b && b.ok && b.privateBlob) {
+      if (!hadLocalRecords) {
+        const merged = mergePrivateLocal(b.privateBlob, currentPrivateBlob());
+        data.days = merged.days; data.reviews = merged.reviews || []; data.reviewedHolidayEnds = merged.reviewedHolidayEnds || [];
+        if (merged.holiday && merged.holiday.startDate) data.holiday = merged.holiday;
+        if (b.name) data.name = b.name;
+        if (data.reviews.length || Object.keys(data.days).some(k => data.days[k].started || data.days[k].makeup || data.days[k].targets.length)) data.everOnboarded = true;
+      } else applyServerPrivateDays(b.privateBlob);
+      writeLocalOnly();
+    }
+  } catch (e) {}
+
+  checkHolidayArchive();
+  bindEvents(); renderTemplates(); renderAll();
+  await syncMeNow();
+  await refreshBuddies();
+}
+init();
+</script>
+</body>
+</html>
