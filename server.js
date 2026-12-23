@@ -142,15 +142,10 @@ class FileStore {
     }
   }
   flush() {
-    if (this.timer) return;
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      try {
-        const tmp = this.file + '.tmp';
-        fs.writeFileSync(tmp, JSON.stringify(this.db, null, 2));
-        fs.renameSync(tmp, this.file);
-      } catch (e) { console.error('写盘失败', e.message); }
-    }, 80);
+    // 同步原子落盘：接口返回成功前数据一定已写入持久卷，避免休眠/重启丢最后一条记录
+    const tmp = this.file + '.' + process.pid + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(this.db));
+    fs.renameSync(tmp, this.file);
   }
   async getUser(uid) { return this.db.users[uid] || null; }
   async saveUser(u) { this.db.users[u.uid] = u; this.flush(); }
