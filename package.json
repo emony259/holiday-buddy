@@ -1,0 +1,16 @@
+{
+  "name": "holiday-plan-buddy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "假期计划搭子 · 免注册轻量网页与后端",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
