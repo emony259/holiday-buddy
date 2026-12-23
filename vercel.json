@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "regions": ["iad1"],
+  "functions": {
+    "api/[...slug].js": {
+      "maxDuration": 30
+    }
+  }
+}
